@@ -1,0 +1,15 @@
+Docker for the app build
+
+Api needed - 
+v0.0.1
+1. Create Jobs -- status
+2. get all jobs -- pagianate -- me
+3. get Job by ID
+4. get public jobs 
+5. Apply for Jobs
+6. Job feeds
+7. Job applucations
+8. 
+Add load balancer
+
+
