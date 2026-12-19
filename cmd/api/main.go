@@ -2,14 +2,78 @@ package main
 
 import (
 	"log"
+	"net/http"
+	"os"
 
+	"github.com/Davethompson01/keppa.git/config"
+	db "github.com/Davethompson01/keppa.git/database"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
 	"github.com/joho/godotenv"
 )
 
 func main() {
 
 	log.Printf("Application Started")
-	env := godotenv.Load(".env")
-	
-	
+	err := godotenv.Load(".env")
+	if err != nil {
+
+	}
+	port := os.Getenv("PORT")
+	if port == "" {
+		log.Printf("Keppa: Failed to load port number %v", port)
+	}
+
+	db_url := os.Getenv("DB_URL")
+	if db_url == "" {
+		log.Fatal("Failed to load Database URL")
+	}
+
+	db, err := db.DatabaseConnection()
+	if err != nil {
+		log.Fatalf("Failed to Load Database connection %v", err)
+	}
+
+	config := config.ApiConfig{
+		DB: db,
+	}
+
+	defer config.DB.Close()
+
+	router := chi.NewRouter()
+	router.Use(cors.Handler(cors.Options{
+		AllowedOrigins: []string{
+			"http://localhost:5173",
+		},
+		AllowedMethods: []string{
+			"GET",
+			"POST",
+			"PUT",
+			"DELETE",
+			"OPTIONS",
+		},
+		AllowedHeaders: []string{
+			"Accept",
+			"Authorization",
+			"Content-Type",
+			"X-CSRF-Token",
+			"X-API-Key",
+		},
+		ExposedHeaders:   []string{},
+		AllowCredentials: true,
+		MaxAge:           300,
+	}))
+
+	routes := chi.NewRouter()
+	router.Mount("/v1", routes)
+	server := &http.Server{
+		Handler: router,
+		Addr:    ":" + port,
+	}
+
+	log.Printf("Server is already running %v", port)
+	server_err := server.ListenAndServe()
+	if server_err != nil {
+		log.Fatal(server_err)
+	}
 }

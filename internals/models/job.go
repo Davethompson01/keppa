@@ -7,7 +7,7 @@ type Job struct {
 	UserID       int       `json:"user_id"`
 	Title        string    `json:"title" validate:"required,min=8"`
 	Description  string    `json:"description" validate:"required,min=8"`
-	Reward       int       `json:"reward" validate:"required"`
+	Amount       int       `json:"amount" validate:"required"`
 	Role         string    `json:"role" validate:"required"`
 	ClientID     int       `json:"client_id"`
 	Employee     int       `json:"employee"`
