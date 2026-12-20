@@ -9,26 +9,133 @@ import (
 )
 
 func CreateJob(api config.ApiConfig, job models.Job) (models.Job, error) {
-	query := `INSERT INTO jobs(user_id, title, description, amount, status, requiredRole, deadline) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`
+	query := `
+        INSERT INTO jobs (
+            user_id,
+            title,
+            description,
+            amount,
+            status,
+            required_role,
+            deadline
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING job_id, user_id, title, description,
+                  amount, status, required_role, deadline, created_at
+    `
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
 	var createdJob models.Job
-	err := api.DB.QueryRowContext(ctx, query, job.UserID, job.Title, job.Description, job.Amount, job.Status, job.RequiredRole, job.Deadline).Scan(&createdJob.UserID, &createdJob.Title, &createdJob.Description, &createdJob.Amount, &createdJob.Status, &createdJob.RequiredRole, &createdJob.Deadline)
+
+	err := api.DB.QueryRowContext(
+		ctx,
+		query,
+		job.UserID,
+		job.Title,
+		job.Description,
+		job.Amount,
+		job.Status,
+		job.RequiredRole,
+		job.Deadline,
+	).Scan(
+		&createdJob.ID,
+		&createdJob.UserID,
+		&createdJob.Title,
+		&createdJob.Description,
+		&createdJob.Amount,
+		&createdJob.Status,
+		&createdJob.RequiredRole,
+		&createdJob.Deadline,
+		&createdJob.CreatedAt,
+	)
+
 	if err != nil {
 		return models.Job{}, err
 	}
+
 	return createdJob, nil
 }
 
-// func CheckJobExist(api config.ApiConfig, jod_id int) (string, error) {
-// 	query := `SELECT EXIST (
-// 					SELECT 1 FROM jobs WHERE job_id = $1 and status = 'ongoing'
-// 				)`
+func CheckJobExist(api config.ApiConfig, jobID int) (bool, error) {
+	query := `SELECT EXISTS (
+        SELECT 1 FROM jobs WHERE job_id = $1
+    )`
 
-// 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-// 	defer cancel()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
 
-// 	var 
-// }
+	var exists bool
+
+	err := api.DB.QueryRowContext(ctx, query, jobID).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+
+	return exists, nil
+}
+
+func IsJobOwner(api config.ApiConfig, userID int, jobID int) (bool, error) {
+
+	query := `SELECT EXISTS (
+	SELECT 1 FROM jobs WHERE job_id = $1 and user_id = $2
+	)`
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	var exists bool
+
+	err := api.DB.QueryRowContext(ctx, query, jobID).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+
+	return exists, nil
+
+}
+
+
+// Cancel cancels a job owned by the authenticated user.
+func Cancel(
+	api config.ApiConfig,
+	jobID int,
+	userID int,
+) error {
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `
+        UPDATE jobs
+        SET status = 'cancelled'
+        WHERE job_id = $1
+          AND user_id = $2
+          AND status = 'open'
+    `
+
+	result, err := api.DB.ExecContext(
+		ctx,
+		query,
+		jobID,
+		userID,
+	)
+	if err != nil {
+		return err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rows == 0 {
+		return ErrJobNotFound
+	}
+
+	return nil
+}
+
+
+
+

@@ -1,10 +1,21 @@
 package models
 
-type Apply struct {
-	ID     int `json:"application_id"`
-	UserID int `json:"user_id"`
-	Job    Job `json:"job"`
+import "time"
+
+type Application struct {
+	ID        int       `json:"application_id"`
+	UserID    int       `json:"user_id"`
+	Job       Job       `json:"job"`
+	Message   string    `json:"cover_letter"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
 }
+
+// type Apply struct {
+// 	ID     int `json:"application_id"`
+// 	UserID int `json:"user_id"`
+// 	Job    Job `json:"job"`
+// }
 
 type Approve struct {
 	ID     int `json:"application_id"`
