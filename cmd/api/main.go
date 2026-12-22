@@ -7,6 +7,7 @@ import (
 
 	"github.com/Davethompson01/keppa.git/config"
 	db "github.com/Davethompson01/keppa.git/database"
+	"github.com/Davethompson01/keppa.git/route"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
 	"github.com/joho/godotenv"
@@ -67,7 +68,9 @@ func main() {
 	routes := chi.NewRouter()
 	router.Mount("/v1", routes)
 
-	
+	route.Application(config, routes)
+	route.Job(config, routes)
+
 	server := &http.Server{
 		Handler: router,
 		Addr:    ":" + port,

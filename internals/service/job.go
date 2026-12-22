@@ -49,16 +49,21 @@ func CancelJob(api config.ApiConfig, job_id, user_id int) (string, error) {
 		return ErrCannotcancelAssignedJob.Error(), err
 	}
 
+	err = repositary.Cancel(api, job_id, user_id)
+	if err != nil {
+		return "", err
+	}
+
 	return "Job opening has been cancelled", nil
 }
 
 func UpdateJobStatusCompleted(api config.ApiConfig, jobID, userID int) error {
-	owner, err := repositary.IsJobOwner(api, jobID, userID)
+	owner, err := repositary.IsJobOwner(api, userID, jobID)
 	if err != nil {
 		return err
 	}
 	if !owner {
-		return err
+		return ErrUnauthorized
 	}
 	err = repositary.UpdateJobStatusCompleted(api, jobID, userID)
 	if err != nil {

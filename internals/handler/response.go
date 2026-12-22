@@ -2,20 +2,9 @@ package handler
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
-
-	"github.com/Davethompson01/keppa.git/config"
 )
-
-type Handler struct {
-	Api config.ApiConfig
-}
-
-func NewHandler(api config.ApiConfig) *Handler {
-	return &Handler{
-		Api: api,
-	}
-}
 
 type response struct {
 	Success bool   `json:"success"`
@@ -23,13 +12,21 @@ type response struct {
 	Data    any    `json:"data,omitempty"`
 }
 
-func respondJSON(w http.ResponseWriter, status int, data any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
-}
+func respondJSON(w http.ResponseWriter, status int, success bool, message string, data interface{}) {
 
-func getUserID(r *http.Request) (int, bool) {
-	userID, ok := r.Context().Value("userID").(int)
-	return userID, ok
+	response := response{
+		Success: success,
+		Message: message,
+		Data:    data,
+	}
+	json, err := json.Marshal(response)
+	if err != nil {
+		log.Println("Failed to marshal JSON:", err)
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Add("Content-type", "application/json")
+	w.WriteHeader(status)
+	w.Write(json)
+
 }
