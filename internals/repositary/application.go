@@ -23,31 +23,38 @@ var (
 // Apply submits an application for a job.
 func Apply(
 	api config.ApiConfig,
-	application models.Application,
+	job_id, user_id int, message string,
+
 ) (models.Application, error) {
 
 	query := `
         INSERT INTO applications (
-            job_id,
-            user_id,
-            message,
-            status
-        )
-        SELECT $1, $2, $3, 'pending'
-        WHERE EXISTS (
-            SELECT 1
-            FROM jobs
-            WHERE job_id = $1
-              AND status = 'open'
-              AND user_id <> $2
-        )
-        RETURNING
-            application_id,
-            job_id,
-            user_id,
-            message,
-            status,
-            created_at
+    job_id,
+    user_id,
+    message,
+    status
+)
+SELECT $1, $2, $3, 'pending'
+WHERE EXISTS (
+    SELECT 1
+    FROM jobs
+    WHERE job_id = $1
+      AND status = 'open'
+      AND user_id <> $2
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM applications
+    WHERE job_id = $1
+      AND user_id = $2
+)
+RETURNING
+    application_id,
+    job_id,
+    user_id,
+    message,
+    status,
+    created_at;
     `
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -58,9 +65,9 @@ func Apply(
 	err := api.DB.QueryRowContext(
 		ctx,
 		query,
-		application.Job.ID,
-		application.UserID,
-		application.Message,
+		job_id,
+		user_id,
+		message,
 	).Scan(
 		&created.ID,
 		&created.Job.ID,
@@ -84,44 +91,44 @@ func Apply(
 // Accept accepts a freelancer's application.
 
 func Accept(
-    api config.ApiConfig,
-    applicationID int,
-    jobOwnerID int,
+	api config.ApiConfig,
+	applicationID int,
+	jobOwnerID int,
 ) error {
 
-    ctx, cancel := context.WithTimeout(
-        context.Background(),
-        5*time.Second,
-    )
-    defer cancel()
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		5*time.Second,
+	)
+	defer cancel()
 
-    tx, err := api.DB.BeginTx(ctx, nil)
-    if err != nil {
-        return err
-    }
-    defer tx.Rollback()
+	tx, err := api.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 
-    // 1. Find which job this application belongs to.
-    // This is an ordinary read; it doesn't acquire a row lock.
-    var jobID int
+	// 1. Find which job this application belongs to.
+	// This is an ordinary read; it doesn't acquire a row lock.
+	var jobID int
 
-    err = tx.QueryRowContext(ctx, `
+	err = tx.QueryRowContext(ctx, `
         SELECT job_id
         FROM applications
         WHERE application_id = $1
     `, applicationID).Scan(&jobID)
 
-    if errors.Is(err, sql.ErrNoRows) {
-        return ErrApplicationNotFound
-    }
-    if err != nil {
-        return err
-    }
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrApplicationNotFound
+	}
+	if err != nil {
+		return err
+	}
 
-    // 2. Lock the job FIRST.
-    var status string
+	// 2. Lock the job FIRST.
+	var status string
 
-    err = tx.QueryRowContext(ctx, `
+	err = tx.QueryRowContext(ctx, `
         SELECT status
         FROM jobs
         WHERE job_id = $1
@@ -129,21 +136,21 @@ func Accept(
         FOR UPDATE
     `, jobID, jobOwnerID).Scan(&status)
 
-    if errors.Is(err, sql.ErrNoRows) {
-        return ErrJobNotFound
-    }
-    if err != nil {
-        return err
-    }
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrJobNotFound
+	}
+	if err != nil {
+		return err
+	}
 
-    if status != "open" {
-        return ErrJobNotOpen
-    }
+	if status != "open" {
+		return ErrJobNotOpen
+	}
 
-    // 3. Accept the selected application.
-    var freelancerID int
+	// 3. Accept the selected application.
+	var freelancerID int
 
-    err = tx.QueryRowContext(ctx, `
+	err = tx.QueryRowContext(ctx, `
         UPDATE applications
         SET status = 'accepted'
         WHERE application_id = $1
@@ -152,27 +159,27 @@ func Accept(
         RETURNING user_id
     `, applicationID, jobID).Scan(&freelancerID)
 
-    if errors.Is(err, sql.ErrNoRows) {
-        return ErrApplicationProcessed
-    }
-    if err != nil {
-        return err
-    }
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrApplicationProcessed
+	}
+	if err != nil {
+		return err
+	}
 
-    // 4. Assign the freelancer to the job.
-    _, err = tx.ExecContext(ctx, `
+	// 4. Assign the freelancer to the job.
+	_, err = tx.ExecContext(ctx, `
         UPDATE jobs
         SET status = 'assigned',
             freelancer_id = $1
         WHERE job_id = $2
     `, freelancerID, jobID)
 
-    if err != nil {
-        return err
-    }
+	if err != nil {
+		return err
+	}
 
-    // 5. Reject all other pending applications.
-    _, err = tx.ExecContext(ctx, `
+	// 5. Reject all other pending applications.
+	_, err = tx.ExecContext(ctx, `
         UPDATE applications
         SET status = 'rejected'
         WHERE job_id = $1
@@ -180,14 +187,13 @@ func Accept(
           AND status = 'pending'
     `, jobID, applicationID)
 
-    if err != nil {
-        return err
-    }
+	if err != nil {
+		return err
+	}
 
-    // 6. Commit everything together.
-    return tx.Commit()
+	// 6. Commit everything together.
+	return tx.Commit()
 }
-
 
 // Reject rejects an application.
 func Reject(
@@ -279,3 +285,14 @@ func Application(
 	return application, nil
 }
 
+// cancel application only if status has not been assigned
+func CancelApplication(api config.ApiConfig, applicationID, userID int) error {
+	query := `DELETE application WHERE application_id = $1 AND user_id = $2`
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	_, err := api.DB.Exec(query, ctx, applicationID, userID)
+	return err
+}
+
+//

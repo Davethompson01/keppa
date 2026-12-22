@@ -6,7 +6,8 @@ type Application struct {
 	ID        int       `json:"application_id"`
 	UserID    int       `json:"user_id"`
 	Job       Job       `json:"job"`
-	Message   string    `json:"cover_letter"`
+	Message   string    `json:"message"`
+	Offer     int       `json:"offer"`
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"created_at"`
 }
@@ -42,7 +43,7 @@ type FlagDispute struct {
 }
 
 type UpdatedOfferStatus struct {
-	ID     int `json:""`
+	// ID     int `json:""`
 	UserID int `json:"user_id"`
 	Job    Job `json:"job"`
 }

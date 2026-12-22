@@ -95,7 +95,6 @@ func IsJobOwner(api config.ApiConfig, userID int, jobID int) (bool, error) {
 
 }
 
-
 // Cancel cancels a job owned by the authenticated user.
 func Cancel(
 	api config.ApiConfig,
@@ -136,6 +135,73 @@ func Cancel(
 	return nil
 }
 
+// checks if the job status has been assigned
 
+func CheckAssignedJob(api config.ApiConfig, job_id int) (string, error) {
+	query := `	
+				SELECT status from jobs where job_id = $1
+		`
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
 
+	var status string
 
+	err := api.DB.QueryRowContext(ctx, query, job_id).Scan(&status)
+	if err != nil {
+		return status, err
+	}
+
+	return status, nil
+}
+
+// get the created job by the client
+
+func CreatedJobs(api config.ApiConfig, userID int) ([]models.JobResponse, error) {
+	query := `SELECT title, description, amount, status, required_role, deadline FROM jobs where user_id = $1`
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	// var job models.Job
+
+	rows, err := api.DB.QueryContext(ctx, query, userID)
+	if err != nil {
+		return []models.JobResponse{}, err
+	}
+
+	defer rows.Close()
+	jobs := make([]models.JobResponse, 0)
+	for rows.Next() {
+		var job models.JobResponse
+
+		err := rows.Scan(
+			&job.Job.ID,
+			&job.Job.Title,
+			&job.Job.Description,
+			&job.Job.Amount,
+			&job.Job.Role,
+			&job.Job.Status,
+			&job.Job.Deadline,
+			&job.Job.CreatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		jobs = append(jobs, job)
+
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return jobs, nil
+}
+
+// update job status to completed
+
+func UpdateJobStatusCompleted(api config.ApiConfig, job_id, user_id int) error {
+	query := `UPDATE jobs SET status = 'completed' where job_id = $1 and user_id $2`
+	// ctx, Cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	// defer Cancel()
+	_, err := api.DB.Exec(query, user_id)
+	return err
+}

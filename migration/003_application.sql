@@ -27,3 +27,8 @@ CHECK (status IN ('open', 'assigned', 'completed', 'cancelled'));
 ALTER TABLE applications
 ADD CONSTRAINT valid_application_status
 CHECK (status IN ('pending', 'accepted', 'rejected'));
+
+
+ALTER TABLE applications
+ADD CONSTRAINT unique_job_application
+UNIQUE (job_id, user_id);

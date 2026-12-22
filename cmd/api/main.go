@@ -66,6 +66,8 @@ func main() {
 
 	routes := chi.NewRouter()
 	router.Mount("/v1", routes)
+
+	
 	server := &http.Server{
 		Handler: router,
 		Addr:    ":" + port,

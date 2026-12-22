@@ -22,3 +22,5 @@ type JobResponse struct {
 	User Profile `json:"user"`
 	Job  Job     `json:"job"`
 }
+
+
