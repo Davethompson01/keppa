@@ -1,4 +1,4 @@
-package repositary
+package escrow
 
 import (
 	"context"
@@ -32,3 +32,14 @@ func ForwardDispute(api config.ApiConfig){
 func ResolveDispute(api config.ApiConfig, userID int){
 
 }
+
+
+// is there an active dispute
+
+
+
+// does dispite exist
+
+
+
+

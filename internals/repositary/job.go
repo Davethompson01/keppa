@@ -196,10 +196,25 @@ func CreatedJobs(api config.ApiConfig, userID int) ([]models.JobResponse, error)
 	return jobs, nil
 }
 
-// update job status to completed
+// update job status to completed -- freelancer
 
 func UpdateJobStatusCompleted(api config.ApiConfig, job_id, user_id int) error {
 	query := `UPDATE jobs SET status = 'completed' where job_id = $1 and user_id $2`
+	// ctx, Cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	// defer Cancel()
+	_, err := api.DB.Exec(query, user_id)
+	return err
+}
+
+
+// reject clients work
+
+
+
+// agreement approve on client sides
+
+func JobApproved(api config.ApiConfig, job_id, user_id int) error {
+	query := `UPDATE jobs SET status = 'approved' where job_id = $1 and user_id $2`
 	// ctx, Cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	// defer Cancel()
 	_, err := api.DB.Exec(query, user_id)

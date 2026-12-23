@@ -1,9 +1,6 @@
-package repositary
-
-
+package escrow
 
 // request for payment
-
 
 
 // approve payment, escrow sends automatically
@@ -11,3 +8,5 @@ package repositary
 
 // check-payment status
 
+
+// release payment
