@@ -1,8 +1,8 @@
+
 services:
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/davethompson01/keppa-api:latest
+    container_name: keppa-api
     ports:
       - "8080:8080"
     env_file:
@@ -13,19 +13,24 @@ services:
     depends_on:
       - redis
       - rabbitmq
+    restart: unless-stopped
 
   redis:
     image: redis:latest
+    container_name: keppa-redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    restart: unless-stopped
 
   rabbitmq:
     image: rabbitmq:3-management
+    container_name: keppa-rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
+    restart: unless-stopped
 
 volumes:
   redis_data:
