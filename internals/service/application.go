@@ -1,12 +1,11 @@
-
 package service
 
 import (
 	"errors"
 
-	"github.com/Davethompson01/keppa.git/config"
-	"github.com/Davethompson01/keppa.git/internals/models"
-	"github.com/Davethompson01/keppa.git/internals/repositary"
+	"github.com/Davethompson01/keppa/config"
+	"github.com/Davethompson01/keppa/internals/models"
+	"github.com/Davethompson01/keppa/internals/repositary"
 )
 
 func Apply(api config.ApiConfig, jobID, userID int, message string) (models.Application, error) {
@@ -37,7 +36,7 @@ func Accept(api config.ApiConfig, applicationID, jobOwner, jobID int) (string, e
 		return "", errors.New("not authorised to accept candidate")
 	}
 
-	err = repositary.Accept(api, applicationID, jobID)
+	err = repositary.Accept(api, applicationID, jobOwner)
 	if err != nil {
 		return "", err
 	}
@@ -55,7 +54,7 @@ func Reject(api config.ApiConfig, applicationID, jobOwner, jobID int) (string, e
 		return "", errors.New("not authorised to reject candidate")
 	}
 
-	err = repositary.Reject(api, applicationID, jobID)
+	err = repositary.Reject(api, applicationID, jobOwner)
 	if err != nil {
 		return "", err
 	}

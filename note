@@ -18,3 +18,22 @@ Add load balancer
 2. You can't cancel a Job that has been assigned
 3. You can't reject an assigned freelancer -- file a dispute
 4. 
+
+
+
+
+
+Method	Endpoint	Responsibility
+POST	/escrows	Create escrow
+GET	/escrows/{id}	Get escrow details
+GET	/escrows	List user's escrows
+POST	/escrows/{id}/fund	Initiate Pi payment
+POST	/payments/approve	Approve incoming Pi payment
+POST	/payments/complete	Complete incoming Pi payment
+POST	/escrows/{id}/submit	Provider submits work
+POST	/escrows/{id}/approve	Client approves work
+POST	/escrows/{id}/dispute	Open dispute
+POST	/escrows/{id}/release	Initiate payout
+POST	/escrows/{id}/refund	Initiate refund
+GET	/transactions	Financial history
+GET	/wallet/balance	Account balance

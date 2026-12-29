@@ -3,7 +3,7 @@ package validation
 import (
 	"errors"
 
-	"github.com/Davethompson01/keppa.git/internals/models"
+	"github.com/Davethompson01/keppa/internals/models"
 	"github.com/go-playground/validator/v10"
 )
 

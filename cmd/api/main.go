@@ -5,9 +5,10 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/Davethompson01/keppa.git/config"
-	db "github.com/Davethompson01/keppa.git/database"
-	"github.com/Davethompson01/keppa.git/route"
+	"github.com/Davethompson01/keppa/config"
+	db "github.com/Davethompson01/keppa/database"
+	"github.com/Davethompson01/keppa/internals/pi"
+	"github.com/Davethompson01/keppa/route"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
 	"github.com/joho/godotenv"
@@ -35,8 +36,15 @@ func main() {
 		log.Fatalf("Failed to Load Database connection %v", err)
 	}
 
+	for _, key := range []string{"JWT_SECRET_KEY", "PI_API_KEY"} {
+		if os.Getenv(key) == "" {
+			log.Fatalf("%s is not set", key)
+		}
+	}
+
 	config := config.ApiConfig{
 		DB: db,
+		Pi: pi.NewClient(os.Getenv("PI_API_URL"), os.Getenv("PI_API_KEY")),
 	}
 
 	defer config.DB.Close()
@@ -68,8 +76,7 @@ func main() {
 	routes := chi.NewRouter()
 	router.Mount("/v1", routes)
 
-	route.Application(config, routes)
-	route.Job(config, routes)
+	route.Register(config, routes)
 
 	server := &http.Server{
 		Handler: router,

@@ -21,7 +21,7 @@ func secretKey() []byte {
 	loadSecret := os.Getenv("JWT_SECRET_KEY")
 
 	if loadSecret == "" {
-		log.Fatal("JWT_SECRET_KEY is not set")
+		log.Fatal("JWT_SECRET_KEY is not set") // main checks this at startup
 	}
 
 	return []byte(loadSecret)
@@ -36,7 +36,7 @@ func GenerateToken(userID int, role string) (string, error) {
 			Subject:   strconv.Itoa(userID),
 			Issuer:    "rialo",
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * 24 * time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 		},
 	}
 
@@ -71,21 +71,4 @@ func ValidateToken(tokenString string) (*Claims, error) {
 	}
 
 	return claims, nil
-}
-
-func RefreshToken(userID int, role string) (string, error) {
-	claims := Claims{
-		UserID: userID,
-		Role:   role,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   strconv.Itoa(userID),
-			Issuer:    "rialo",
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * 24 * time.Minute)),
-		},
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-
-	return token.SignedString(secretKey())
 }

@@ -1,4 +1,3 @@
-
 package handler
 
 import (
@@ -6,9 +5,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/Davethompson01/keppa.git/config"
-	"github.com/Davethompson01/keppa.git/internals/middleware"
-	"github.com/Davethompson01/keppa.git/internals/service"
+	"github.com/Davethompson01/keppa/config"
+	"github.com/Davethompson01/keppa/internals/middleware"
+	"github.com/Davethompson01/keppa/internals/service"
 )
 
 func Apply(api config.ApiConfig) http.HandlerFunc {

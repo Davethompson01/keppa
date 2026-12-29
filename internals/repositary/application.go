@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Davethompson01/keppa.git/config"
-	"github.com/Davethompson01/keppa.git/internals/models"
+	"github.com/Davethompson01/keppa/config"
+	"github.com/Davethompson01/keppa/internals/models"
 )
 
 var (
@@ -34,7 +34,7 @@ func Apply(
     message,
     status
 )
-SELECT $1, $2, $3, 'pending'
+SELECT $1::bigint, $2::bigint, $3, 'pending'
 WHERE EXISTS (
     SELECT 1
     FROM jobs
@@ -88,8 +88,7 @@ RETURNING
 	return created, nil
 }
 
-// Accept accepts a freelancer's application.
-
+// accepts a freelancer's application. -- client role
 func Accept(
 	api config.ApiConfig,
 	applicationID int,
@@ -176,6 +175,18 @@ func Accept(
 
 	if err != nil {
 		return err
+	}
+
+	// The money must already be in escrow before work starts.
+	res, err := tx.ExecContext(ctx, `
+        UPDATE escrows SET provider_id = $1, status = 'IN_PROGRESS', updated_at = NOW()
+        WHERE job_id = $2 AND status = 'FUNDED'
+    `, freelancerID, jobID)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n != 1 {
+		return ErrJobNotOpen
 	}
 
 	// 5. Reject all other pending applications.
@@ -287,12 +298,18 @@ func Application(
 
 // cancel application only if status has not been assigned
 func CancelApplication(api config.ApiConfig, applicationID, userID int) error {
-	query := `DELETE application WHERE application_id = $1 AND user_id = $2`
+	query := `DELETE FROM applications WHERE application_id = $1 AND user_id = $2 AND status = 'pending'`
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	_, err := api.DB.Exec(query, ctx, applicationID, userID)
-	return err
+	res, err := api.DB.ExecContext(ctx, query, applicationID, userID)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n != 1 {
+		return ErrApplicationNotFound
+	}
+	return nil
 }
 
 //

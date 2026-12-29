@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/Davethompson01/keppa.git/config"
-	"github.com/Davethompson01/keppa.git/internals/models"
+	"github.com/Davethompson01/keppa/config"
+	"github.com/Davethompson01/keppa/internals/models"
 )
 
 func ShowJobs(
@@ -69,7 +69,7 @@ func ShowJobs(
 			&feed.Job.Deadline,
 			&feed.Job.CreatedAt,
 			&feed.User.Username,
-			&feed.User.Profile_pics,
+			&feed.User.ProfilePics,
 			&feed.User.Role,
 		)
 		if err != nil {
@@ -85,3 +85,5 @@ func ShowJobs(
 
 	return feeds, nil
 }
+
+// shows availble freelancer

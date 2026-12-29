@@ -3,12 +3,11 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 
-	"github.com/Davethompson01/keppa.git/config"
-	"github.com/Davethompson01/keppa.git/internals/middleware"
-	"github.com/Davethompson01/keppa.git/internals/models"
-	"github.com/Davethompson01/keppa.git/internals/service"
+	"github.com/Davethompson01/keppa/config"
+	"github.com/Davethompson01/keppa/internals/middleware"
+	"github.com/Davethompson01/keppa/internals/models"
+	"github.com/Davethompson01/keppa/internals/service"
 )
 
 func CreateJob(api config.ApiConfig) http.HandlerFunc {
@@ -41,69 +40,6 @@ func CreateJob(api config.ApiConfig) http.HandlerFunc {
 			true,
 			"Job created successfully",
 			createdJob,
-		)
-	}
-}
-
-func CancelJob(api config.ApiConfig) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			JobID int `json:"job_id"`
-		}
-
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			respondJSON(w, http.StatusBadRequest, false, "Invalid request body", nil)
-			return
-		}
-
-		claims, ok := r.Context().Value(middleware.ClaimsKey).(*service.Claims)
-		if !ok || claims == nil {
-			respondJSON(w, http.StatusUnauthorized, false, "Unauthorized", nil)
-			return
-		}
-
-		message, err := service.CancelJob(api, req.JobID, claims.UserID)
-		if err != nil {
-			respondJSON(w, http.StatusBadRequest, false, err.Error(), nil)
-			return
-		}
-
-		respondJSON(
-			w,
-			http.StatusOK,
-			true,
-			message,
-			nil,
-		)
-	}
-}
-
-func UpdateJobStatusCompleted(api config.ApiConfig) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		jobID, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil || jobID <= 0 {
-			respondJSON(w, http.StatusBadRequest, false, "Invalid job ID", nil)
-			return
-		}
-
-		claims, ok := r.Context().Value(middleware.ClaimsKey).(*service.Claims)
-		if !ok || claims == nil {
-			respondJSON(w, http.StatusUnauthorized, false, "Unauthorized", nil)
-			return
-		}
-
-		err = service.UpdateJobStatusCompleted(api, jobID, claims.UserID)
-		if err != nil {
-			respondJSON(w, http.StatusBadRequest, false, err.Error(), nil)
-			return
-		}
-
-		respondJSON(
-			w,
-			http.StatusOK,
-			true,
-			"Job marked as completed successfully",
-			nil,
 		)
 	}
 }

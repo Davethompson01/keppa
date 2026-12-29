@@ -1,8 +1,8 @@
 package route
 
 import (
-	"github.com/Davethompson01/keppa.git/config"
-	"github.com/Davethompson01/keppa.git/internals/handler"
+	"github.com/Davethompson01/keppa/config"
+	"github.com/Davethompson01/keppa/internals/handler"
 	"github.com/go-chi/chi/v5"
 )
 
