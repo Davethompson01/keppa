@@ -89,10 +89,26 @@ jobs:
           chmod 600 ~/.ssh/known_hosts
 
       - name: Deploy Keppa
+        env:
+         VPS_HOST: ${{ secrets.VPS_HOST }}
+         VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          ssh -i ~/.ssh/id_ed25519 \
-          -o BatchMode=yes \
-          ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
-          "cd /opt/keppa && \
-          docker compose pull api && \
-          docker compose up -d --no-deps api"
+          set -e
+
+            if [ -z "$VPS_HOST" ]; then
+            echo "VPS_HOST is missing"
+           exit 1
+           fi
+
+            if [ -z "$VPS_USER" ]; then
+              echo "VPS_USER is missing"
+              exit 1
+            fi
+
+            echo "Connecting to VPS..."
+
+            ssh -i ~/.ssh/id_ed25519 \
+             -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes \
+              "$VPS_USER@$VPS_HOST" \
+              "cd /opt/keppa && docker compose pull api && docker compose up -d --no-deps api"
