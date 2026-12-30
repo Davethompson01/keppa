@@ -1,3 +1,6 @@
+CREATE DATABASE keppa;
+
+
 CREATE TABLE users (
     id           BIGSERIAL PRIMARY KEY,
     pi_uid       TEXT NOT NULL UNIQUE,
@@ -8,6 +11,11 @@ CREATE TABLE users (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name = 'users';
+
 
 CREATE TABLE jobs (
     job_id        BIGSERIAL PRIMARY KEY,
