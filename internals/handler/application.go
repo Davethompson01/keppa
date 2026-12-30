@@ -135,6 +135,3 @@ func CancelApplication(api config.ApiConfig) http.HandlerFunc {
 		respondJSON(w, http.StatusOK, true, "Application cancelled successfully", nil)
 	}
 }
-
-
-

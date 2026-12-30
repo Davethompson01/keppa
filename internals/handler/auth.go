@@ -14,7 +14,7 @@ import (
 )
 
 // PiAuthHandler swaps a Pi access token for our own session token.
-func  PiAuthHandler(api config.ApiConfig) http.HandlerFunc {
+func PiAuthHandler(api config.ApiConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			AccessToken string `json:"access_token"`
